@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Movie</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main>
+        <h1>Create Movie</h1>
+        <form id="movie-form">
+            <div class="field">
+                <label for="movie-title">Title</label>
+                <input type="text" id="movie-title" name="title" placeholder="Enter movie title" required>
+            </div>
+
+            <div class="field">
+                <label for="movie-name">Name</label>
+                <input type="text" id="movie-name" name="name" placeholder="Enter movie name" required>
+            </div>
+
+            <div class="field">
+                <label for="actor-input">Actor</label>
+                <div class="row">
+                    <input type="text" id="actor-input" placeholder="Enter actor name">
+                    <button type="button" id="add-actor">Add actor</button>
+                </div>
+                <div id="actors-chips" class="chips boxed"></div>
+            </div>
+
+            <div class="field">
+                <label for="type-select">Movie type</label>
+                <div class="row">
+                    <select id="type-select">
+                        <option value="">Select a type</option>
+                        <option value="Action">Action</option>
+                        <option value="Drama">Drama</option>
+                        <option value="Comedy">Comedy</option>
+                        <option value="Horror">Horror</option>
+                        <option value="Sci-Fi">Sci-Fi</option>
+                        <option value="Romance">Romance</option>
+                        <option value="Thriller">Thriller</option>
+                        <option value="Animation">Animation</option>
+                    </select>
+                    <button type="button" id="add-type">Add type</button>
+                </div>
+                <div id="types-chips" class="chips boxed"></div>
+            </div>
+
+            <div class="actions">
+                <button type="submit">Submit</button>
+            </div>
+
+            <input type="hidden" name="actors" id="actors-hidden">
+            <input type="hidden" name="types" id="types-hidden">
+        </form>
+        <section id="submissions-section">
+            <h2>Submissions</h2>
+            <div id="submissions" class="cards"></div>
+        </section>
+    </main>
+
+    <script>
+    (function() {
+        const actorInput = document.getElementById('actor-input');
+        const addActorBtn = document.getElementById('add-actor');
+        const actorsChips = document.getElementById('actors-chips');
+        const actorsHidden = document.getElementById('actors-hidden');
+
+        const typeSelect = document.getElementById('type-select');
+        const addTypeBtn = document.getElementById('add-type');
+        const typesChips = document.getElementById('types-chips');
+        const typesHidden = document.getElementById('types-hidden');
+
+        const movieForm = document.getElementById('movie-form');
+        const submissions = document.getElementById('submissions');
+
+        /** Internal state */
+        const actors = [];
+        const types = [];
+
+        function updateHiddenInputs() {
+            actorsHidden.value = JSON.stringify(actors);
+            typesHidden.value = JSON.stringify(types);
+        }
+
+        function createChip(label, onRemove) {
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            const text = document.createElement('span');
+            text.textContent = label;
+            const del = document.createElement('button');
+            del.type = 'button';
+            del.className = 'chip-del';
+            del.setAttribute('aria-label', 'Remove');
+            del.textContent = '×';
+            del.addEventListener('click', onRemove);
+            chip.appendChild(text);
+            chip.appendChild(del);
+            return chip;
+        }
+
+        function addActor(name) {
+            const trimmed = name.trim();
+            if (!trimmed) return;
+            if (actors.includes(trimmed)) return;
+            actors.push(trimmed);
+            const chip = createChip(trimmed, () => {
+                const idx = actors.indexOf(trimmed);
+                if (idx !== -1) actors.splice(idx, 1);
+                chip.remove();
+                updateHiddenInputs();
+            });
+            actorsChips.appendChild(chip);
+            updateHiddenInputs();
+        }
+
+        function addType(type) {
+            const value = type.trim();
+            if (!value) return;
+            if (types.includes(value)) return;
+            types.push(value);
+            const chip = createChip(value, () => {
+                const idx = types.indexOf(value);
+                if (idx !== -1) types.splice(idx, 1);
+                chip.remove();
+                updateHiddenInputs();
+            });
+            typesChips.appendChild(chip);
+            updateHiddenInputs();
+        }
+
+        function createSubmissionCard(data) {
+            const card = document.createElement('article');
+            card.className = 'card';
+
+            const header = document.createElement('div');
+            header.className = 'card-header';
+
+            const title = document.createElement('h3');
+            title.className = 'card-title';
+            title.textContent = data.title || 'Untitled movie';
+
+            const delBtn = document.createElement('button');
+            delBtn.type = 'button';
+            delBtn.className = 'card-del';
+            delBtn.textContent = 'Delete';
+            delBtn.addEventListener('click', function() { card.remove(); });
+
+            header.appendChild(title);
+            header.appendChild(delBtn);
+
+            const body = document.createElement('div');
+            body.className = 'card-body';
+
+            const nameP = document.createElement('p');
+            nameP.innerHTML = '<strong>Name:</strong> ' + (data.name || '');
+
+            const yearP = document.createElement('p');
+            yearP.innerHTML = '<strong>Year:</strong> ' + (data.year || '');
+
+            const actorsWrap = document.createElement('div');
+            const actorsLabel = document.createElement('div');
+            actorsLabel.className = 'card-label';
+            actorsLabel.textContent = 'Actors';
+            const actorsList = document.createElement('div');
+            actorsList.className = 'chips boxed';
+            (data.actors || []).forEach(function(a){
+                const span = document.createElement('span');
+                span.className = 'chip read-only';
+                span.textContent = a;
+                actorsList.appendChild(span);
+            });
+            actorsWrap.appendChild(actorsLabel);
+            actorsWrap.appendChild(actorsList);
+
+            const typesWrap = document.createElement('div');
+            const typesLabel = document.createElement('div');
+            typesLabel.className = 'card-label';
+            typesLabel.textContent = 'Types';
+            const typesList = document.createElement('div');
+            typesList.className = 'chips boxed';
+            (data.types || []).forEach(function(t){
+                const span = document.createElement('span');
+                span.className = 'chip read-only';
+                span.textContent = t;
+                typesList.appendChild(span);
+            });
+            typesWrap.appendChild(typesLabel);
+            typesWrap.appendChild(typesList);
+
+            body.appendChild(nameP);
+            body.appendChild(yearP);
+            body.appendChild(actorsWrap);
+            body.appendChild(typesWrap);
+
+            card.appendChild(header);
+            card.appendChild(body);
+
+            return card;
+        }
+
+        addActorBtn.addEventListener('click', function() {
+            addActor(actorInput.value);
+            actorInput.value = '';
+            actorInput.focus();
+        });
+
+        actorInput.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                addActor(actorInput.value);
+                actorInput.value = '';
+            }
+        });
+
+        addTypeBtn.addEventListener('click', function() {
+            const selected = typeSelect.value;
+            if (selected) {
+                addType(selected);
+                typeSelect.value = '';
+                typeSelect.focus();
+            }
+        });
+
+        movieForm.addEventListener('submit', function(e) {
+            e.preventDefault();
+            // Auto-add any pending inputs so they are not lost on submit
+            if (actorInput.value && actorInput.value.trim()) {
+                addActor(actorInput.value);
+                actorInput.value = '';
+            }
+            if (typeSelect.value && typeSelect.value.trim()) {
+                addType(typeSelect.value);
+                typeSelect.value = '';
+            }
+            const data = {
+                title: document.getElementById('movie-title').value.trim(),
+                name: document.getElementById('movie-name').value.trim(),
+                year: (function(){
+                    const y = document.getElementById('movie-year').value.trim().replace(/[^0-9]/g, '');
+                    return y ? parseInt(y, 10) : '';
+                })(),
+                actors: [...actors],
+                types: [...types]
+            };
+            const card = createSubmissionCard(data);
+            submissions.prepend(card);
+            movieForm.reset();
+            actors.splice(0, actors.length);
+            types.splice(0, types.length);
+            actorsChips.innerHTML = '';
+            typesChips.innerHTML = '';
+            updateHiddenInputs();
+        });
+
+        // Ensure only digits in year input
+        document.getElementById('movie-year').addEventListener('input', function(){
+            this.value = this.value.replace(/[^0-9]/g, '');
+        });
+    })();
+    </script>
+</body>
+</html>
